@@ -1,0 +1,29 @@
+services:
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.159.0
+    command:
+      - -storageDataPath=/victoria-metrics-data
+      - -retentionPeriod=30d
+    ports:
+      - "127.0.0.1:8428:8428"
+    volumes:
+      - victoriametrics-data:/victoria-metrics-data
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    depends_on:
+      - victoriametrics
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    restart: unless-stopped
+
+volumes:
+  victoriametrics-data:
+  grafana-data:
