@@ -1,5 +1,7 @@
 # grafana-experiments
 
+![The Network graph dashboard in Grafana: switches, servers and the cables between them, with errors and discards over time below](docs/network-graph.png)
+
 Experiments with visualizing a small network in Grafana: a local Vicky + Grafana
 stack, sample data for 30 interconnected switches, a node-graph plugin and dashboards.
 
