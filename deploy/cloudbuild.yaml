@@ -1,0 +1,13 @@
+# Build and store the image. See "Public site" in the README.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, -f, deploy/Dockerfile, -t, "${_IMAGE}", .]
+images: ["${_IMAGE}"]
+substitutions:
+  _IMAGE: us-east1-docker.pkg.dev/${PROJECT_ID}/grafana/grafana:${_TAG}
+  _TAG: latest
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

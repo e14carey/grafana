@@ -26,8 +26,8 @@ You need Git, Docker with Compose, Python 3.9 or newer, and Node.js 24.5 or newe
 1. Get the code:
 
    ```bash
-   git clone https://github.com/e14carey/grafana-experiments.git
-   cd grafana-experiments
+   git clone https://github.com/e14carey/grafana.git
+   cd grafana
    ```
 
 2. Download the build tools and libraries, then build the panel plugin:
@@ -64,8 +64,8 @@ python3 scripts/simulate_snmp.py
 
 This loads one sample per minute for the last hour, replacing any earlier simulated
 data. It does not keep running, so run it again when the data gets old. Options:
-`--minutes` (for example `--minutes 2880` for 48 hours), `--seed` (repeatable values) and
-`--url`.
+`--minutes` (for example `--minutes 2880` for 48 hours), `--future-minutes` (also load data
+ahead of now), `--skip-delete` (keep earlier data), `--seed` (repeatable values) and `--url`.
 
 Thirty simulated Arista DCS-7050SDX4-48D8 switches, 48 ports each: three cores, each with
 three leaves, and two ToR switches per leaf. The cores are all connected to each other.
@@ -130,3 +130,46 @@ After changing the plugin, run `npm ci` if `node_modules` is missing. Then run
 `npm version patch --no-git-tag-version` and `npm run build` in
 its folder, then `docker compose restart grafana`. Browsers cache the plugin for an hour, and
 the new version number makes them load the new build.
+
+## Public site
+
+https://grafana.liamcarey.cv shows the dashboard to anyone, view only. Firebase Hosting provides
+the domain and forwards every request to one Cloud Run container, built from `deploy/Dockerfile`,
+that runs both Grafana and VictoriaMetrics. Visitors can reach the database through Grafana, so
+`deploy/vmauth.yml` only allows read queries.
+
+- The container stops when nobody visits, so the first visit after that is slow
+- Nothing is stored. Each start loads 6 hours of new simulated data, plus 6 hours ahead of now.
+  Changes made in Grafana are lost, so edit the files in `grafana/` instead
+- The container does not start without its own admin password
+
+To run it locally on http://localhost:8080:
+
+```bash
+podman build -t grafana-demo -f deploy/Dockerfile .
+podman run --rm -p 127.0.0.1:8080:8080 --cpus 1 --memory 1g \
+  -e GF_SECURITY_ADMIN_PASSWORD="$(openssl rand -hex 24)" \
+  -e GF_SECURITY_SECRET_KEY="$(openssl rand -hex 24)" grafana-demo
+deploy/check.sh http://localhost:8080
+```
+
+### Deploy
+
+The site runs in the Google Cloud project `liamcarey-grafana`. Sign in with `gcloud auth login` and
+`npx firebase-tools login`, commit your changes, then run:
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+gcloud builds submit . --project liamcarey-grafana --config deploy/cloudbuild.yaml \
+  --substitutions _TAG="$TAG"
+gcloud run deploy grafana --project liamcarey-grafana --region us-east1 \
+  --image "us-east1-docker.pkg.dev/liamcarey-grafana/grafana/grafana:$TAG"
+npx firebase-tools deploy --only hosting   # only after changing firebase.json or hosting/
+deploy/check.sh https://grafana.liamcarey.cv
+```
+
+The service keeps its settings between deploys: 1 CPU, 2 GiB of memory, at most one instance, and
+a startup probe on `/api/health`. It needs 2 GiB because Cloud Run counts files as memory.
+
+The admin password is the secret `grafana-admin-password`. To change it, add a new version and
+deploy again. A password changed in Grafana is lost at the next start.
