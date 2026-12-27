@@ -1,5 +1,11 @@
 apiVersion: 1
 
+# Grafana keeps data sources that are only removed from these files. This can go once
+# Grafana has started with it.
+deleteDatasources:
+  - name: LLDP Topology
+    orgId: 1
+
 datasources:
   - name: VictoriaMetrics
     uid: victoriametrics

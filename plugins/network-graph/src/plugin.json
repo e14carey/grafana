@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "Network Graph",
+  "id": "e14carey-networkgraph-panel",
+  "info": {
+    "description": "Force-directed graph of switches and every cable between them, with filters and detailed tooltips",
+    "author": {
+      "name": "e14carey"
+    },
+    "keywords": ["network", "lldp", "snmp", "topology", "graph"],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "uid": "network-graph",
+  "title": "Network graph",
+  "tags": [
+    "network"
+  ],
+  "schemaVersion": 41,
+  "editable": true,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Switches and cables",
+      "type": "e14carey-networkgraph-panel",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "options": {
+        "gravity": 0.088,
+        "repulsion": 1000,
+        "linkLength": 120,
+        "highUtilization": 80
+      },
+      "targets": [
+        {
+          "refId": "switches",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(sysInfo{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "neighbors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(lldpRemInfo{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "status",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(ifOperStatus{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "speed",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(ifHighSpeed{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "uptime",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "last_over_time(sysUpTime{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "outBps",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "avg_over_time(rate(ifHCOutOctets{job=\"snmp-sim\"}[2m])[$__range:1m]) * 8",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "inBps",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "avg_over_time(rate(ifHCInOctets{job=\"snmp-sim\"}[2m])[$__range:1m]) * 8",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "inErrors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "increase(ifInErrors{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "outErrors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "increase(ifOutErrors{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "inDiscards",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "increase(ifInDiscards{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "outDiscards",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "increase(ifOutDiscards{job=\"snmp-sim\"}[$__range])",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Errors and discards by switch",
+      "type": "timeseries",
+      "description": "Per second, for switches whose name matches the regex at the top. Only switches with errors or discards in the time range are listed.",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:/s",
+          "min": 0,
+          "noValue": "No errors or discards on switches that match the regex",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "ifInErrors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (instance) (rate(ifInErrors{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__interval])) and on (instance) (sum by (instance) (increase(ifInErrors{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__range] @ end())) > 0)",
+          "legendFormat": "{{instance}} errors in",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "ifOutErrors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (instance) (rate(ifOutErrors{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__interval])) and on (instance) (sum by (instance) (increase(ifOutErrors{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__range] @ end())) > 0)",
+          "legendFormat": "{{instance}} errors out",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "ifInDiscards",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (instance) (rate(ifInDiscards{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__interval])) and on (instance) (sum by (instance) (increase(ifInDiscards{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__range] @ end())) > 0)",
+          "legendFormat": "{{instance}} discards in",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "ifOutDiscards",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "sum by (instance) (rate(ifOutDiscards{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__interval])) and on (instance) (sum by (instance) (increase(ifOutDiscards{job=\"snmp-sim\",instance=~\"${switch_regex}\"}[$__range] @ end())) > 0)",
+          "legendFormat": "{{instance}} discards out",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "switch_regex",
+        "label": "Switch regex (errors over time)",
+        "type": "textbox",
+        "query": "sf-(core|leaf|tor).*",
+        "current": {
+          "text": "sf-(core|leaf|tor).*",
+          "value": "sf-(core|leaf|tor).*"
+        },
+        "options": [
+          {
+            "text": "sf-(core|leaf|tor).*",
+            "value": "sf-(core|leaf|tor).*",
+            "selected": true
+          }
+        ]
+      }
+    ]
+  }
+}
