@@ -13,7 +13,9 @@ FROM docker.io/victoriametrics/vmauth:v1.159.0 AS vmauth
 
 FROM docker.io/grafana/grafana:13.4.1
 USER root
-RUN apk add --no-cache python3
+# Loading the unused data sources takes most of Grafana's start time on Cloud Run.
+RUN apk add --no-cache python3 && \
+    find /usr/share/grafana/data/plugins-bundled -mindepth 1 -maxdepth 1 ! -name prometheus ! -name canvas -exec rm -r {} +
 COPY --from=victoriametrics /victoria-metrics-prod /usr/local/bin/victoria-metrics
 COPY --from=vmauth /vmauth-prod /usr/local/bin/vmauth
 COPY deploy/vmauth.yml /etc/vmauth.yml
