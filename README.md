@@ -152,3 +152,24 @@ podman run --rm -p 127.0.0.1:8080:8080 --cpus 1 --memory 1g \
   -e GF_SECURITY_SECRET_KEY="$(openssl rand -hex 24)" grafana-demo
 deploy/check.sh http://localhost:8080
 ```
+
+### Deploy
+
+The site runs in the Google Cloud project `liamcarey-grafana`. Sign in with `gcloud auth login` and
+`npx firebase-tools login`, commit your changes, then run:
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+gcloud builds submit . --project liamcarey-grafana --config deploy/cloudbuild.yaml \
+  --substitutions _TAG="$TAG"
+gcloud run deploy grafana --project liamcarey-grafana --region us-east1 \
+  --image "us-east1-docker.pkg.dev/liamcarey-grafana/grafana/grafana:$TAG"
+npx firebase-tools deploy --only hosting   # only after changing firebase.json or hosting/
+deploy/check.sh https://grafana.liamcarey.cv
+```
+
+The service keeps its settings between deploys: 1 CPU, 2 GiB of memory, at most one instance, and
+a startup probe on `/api/health`. It needs 2 GiB because Cloud Run counts files as memory.
+
+The admin password is the secret `grafana-admin-password`. To change it, add a new version and
+deploy again. A password changed in Grafana is lost at the next start.
