@@ -2,7 +2,7 @@
 """Load simulated SNMP and LLDP data for 30 switches and 30 servers into VictoriaMetrics.
 
 Each run replaces the previous simulated data (job="snmp-sim") with one sample
-per minute, ending at the current minute. Uses only the standard library.
+per minute, ending at the current minute by default. Uses only the standard library.
 """
 
 import argparse
@@ -277,16 +277,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://localhost:8428", help="VictoriaMetrics URL")
     parser.add_argument("--minutes", type=positive_int, default=60, help="history to load")
+    parser.add_argument(
+        "--future-minutes", type=positive_int, default=0, help="also load data ahead of now"
+    )
+    parser.add_argument(
+        "--skip-delete", action="store_true", help="keep earlier data, for an empty database"
+    )
     parser.add_argument("--seed", type=int, help="make the random values repeatable")
     args = parser.parse_args()
     url = args.url.rstrip("/")
 
     request(f"{url}/health", method="GET")
-    end = int(time.time()) // INTERVAL * INTERVAL
-    lines = build_series(args.minutes, end, random.Random(args.seed))
+    minutes = args.minutes + args.future_minutes
+    end = (int(time.time()) // INTERVAL + args.future_minutes) * INTERVAL
+    lines = build_series(minutes, end, random.Random(args.seed))
 
-    selector = urllib.parse.urlencode({"match[]": f'{{job="{JOB}"}}'}).encode()
-    request(f"{url}/api/v1/admin/tsdb/delete_series", selector)
+    if not args.skip_delete:
+        selector = urllib.parse.urlencode({"match[]": f'{{job="{JOB}"}}'}).encode()
+        request(f"{url}/api/v1/admin/tsdb/delete_series", selector)
     count = 0
     while batch := list(itertools.islice(lines, SERIES_PER_REQUEST)):
         request(f"{url}/api/v1/import", ("\n".join(batch) + "\n").encode())
@@ -295,9 +303,9 @@ def main():
     request(f"{url}/internal/resetRollupResultCache")
 
     cables = len(build_neighbors()) // 2
-    print(f"Loaded {count * (args.minutes + 1):,} samples")
+    print(f"Loaded {count * (minutes + 1):,} samples")
     print(f"{len(SWITCHES)} switches, {len(SERVER_LINKS)} servers and {cables} cables")
-    print(f"From {time.ctime(end - args.minutes * INTERVAL)} to {time.ctime(end)}")
+    print(f"From {time.ctime(end - minutes * INTERVAL)} to {time.ctime(end)}")
 
 
 if __name__ == "__main__":
