@@ -3,7 +3,6 @@ services:
     image: victoriametrics/victoria-metrics:v1.159.0
     command:
       - -storageDataPath=/victoria-metrics-data
-      - -retentionPeriod=30d
     ports:
       - "127.0.0.1:8428:8428"
     volumes:
@@ -15,6 +14,8 @@ services:
     dns:
       - 1.1.1.1
       - 9.9.9.9
+    environment:
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: e14carey-networkgraph-panel
     depends_on:
       - victoriametrics
     ports:
@@ -22,6 +23,15 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      # Built by `npm run build` in plugins/network-graph. Fails if it is missing.
+      - type: bind
+        source: ./plugins/network-graph/dist
+        target: /var/lib/grafana/plugins/e14carey-networkgraph-panel
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
 
 volumes:
