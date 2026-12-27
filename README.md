@@ -1,5 +1,4 @@
-# grafana-experiments
-
+# grafana 
 ![The Network graph dashboard in Grafana: switches, servers and the cables between them, with errors and discards over time below](docs/network-graph.png)
 
 Built this node-graph grafana plugin to showcase a nice topology of switches, servers, and
