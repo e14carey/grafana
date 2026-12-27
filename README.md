@@ -2,8 +2,9 @@
 
 ![The Network graph dashboard in Grafana: switches, servers and the cables between them, with errors and discards over time below](docs/network-graph.png)
 
-Experiments with visualizing a small network in Grafana: a local Vicky + Grafana
-stack, sample data for 30 interconnected switches, a node-graph plugin and dashboards.
+Built this node-graph grafana plugin to showcase a nice topology of switches, servers, and
+their throughput and error rates.  Tooltips show additional information. Data is stored in
+VictoriaMetrics time-series database.  Plugin is TypeScript and based on Apache ECharts.
 
 ## Plan
 
